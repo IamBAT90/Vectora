@@ -197,11 +197,13 @@ public class MouvementJoueur : MonoBehaviour
     IEnumerator FaireUnRalenti()
     {
         enTrainDeRalentir = true;
+        AudioManager.Instance?.DefinirRalentiAudio(true);
         Time.timeScale = facteurRalenti;
         Time.fixedDeltaTime = 0.02f * Time.timeScale;
         yield return new WaitForSecondsRealtime(dureeRalenti);
         Time.timeScale = 1f;
         Time.fixedDeltaTime = 0.02f;
+        AudioManager.Instance?.DefinirRalentiAudio(false);
         enTrainDeRalentir = false;
     }
 

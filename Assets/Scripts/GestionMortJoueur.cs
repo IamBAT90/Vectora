@@ -12,6 +12,8 @@ public class GestionMortJoueur : MonoBehaviour
     private Rigidbody2D rb;
     private MouvementJoueur mouvementScript;
     
+    private TrailRenderer trail;
+
     private bool estMort = false;
 
     void Start()
@@ -19,6 +21,7 @@ public class GestionMortJoueur : MonoBehaviour
         spriteRenderer = GetComponent<SpriteRenderer>();
         rb = GetComponent<Rigidbody2D>();
         mouvementScript = GetComponent<MouvementJoueur>();
+        trail = GetComponent<TrailRenderer>();
         
         // Le premier checkpoint est simplement l'endroit où le joueur commence le niveau
         pointDeReapparition = transform.position;
@@ -38,6 +41,8 @@ public class GestionMortJoueur : MonoBehaviour
     IEnumerator SequenceMort()
     {
         estMort = true;
+
+        AudioManager.Instance?.JouerSFX(AudioManager.Instance.sonMort);
         
         // 1. Gros tremblement d'écran pour l'impact visuel !
         if (CameraShake.Instance != null)
@@ -51,22 +56,25 @@ public class GestionMortJoueur : MonoBehaviour
             Instantiate(prefabParticulesMort, transform.position, Quaternion.identity);
         }
 
-        // 3. L'illusion : on désactive le joueur sans le supprimer
-        spriteRenderer.enabled = false;   // Il devient invisible
-        rb.simulated = false;             // Les obstacles passent au travers
-        mouvementScript.enabled = false;  // Il ne peut plus bouger ni utiliser de pouvoirs
+        // 3. L'illusion : on désactive le joueur
+        spriteRenderer.enabled = false;
+        rb.simulated = false;
+        mouvementScript.enabled = false;
+        if (trail != null) trail.emitting = false; // Coupe la traînée à la mort
 
-        // 4. On attend que le joueur digère son erreur
-        yield return new WaitForSeconds(tempsAvantReapparition);
+        // 4. Attente en temps réel (insensible au ralenti)
+        yield return new WaitForSecondsRealtime(tempsAvantReapparition);
 
-        // 5. On le téléporte au dernier Checkpoint
+        // 5. Téléportation au dernier Checkpoint
         transform.position = pointDeReapparition;
         rb.position = pointDeReapparition;
-        
+        if (trail != null) trail.Clear(); // Efface l'ancienne traînée
+
         // 6. On réactive tout
         spriteRenderer.enabled = true;
         rb.simulated = true;
         mouvementScript.enabled = true;
+        if (trail != null) trail.emitting = true;
         
         estMort = false;
     }
